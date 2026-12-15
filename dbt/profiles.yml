@@ -1,11 +1,9 @@
-morgan-bowl:
-  target: dev
+# Paths come from the environment so the CLI (and tests) can point dbt anywhere.
+# Defaults work when running `uv run dbt build` from this directory.
+morgan_bowl:
+  target: default
   outputs:
-    dev:
+    default:
       type: duckdb
-      path: ../data/warehouse.duckdb
-      threads: 4
-    ci:
-      type: duckdb
-      path: ../data/warehouse.duckdb
+      path: "{{ env_var('MORGAN_BOWL_WAREHOUSE', '../data/warehouse.duckdb') }}"
       threads: 4

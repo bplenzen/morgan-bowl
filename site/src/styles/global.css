@@ -1,0 +1,237 @@
+/* Tokens follow the validated reference palette (dataviz skill): blue <-> red diverging
+   pair with a gray midpoint, one-hue blue sequential ramp, each with dark-mode steps. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --surface-sunk: #f3f3f3;
+  --ink: #191919;
+  --ink-2: #666666;
+  --hairline: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --lucky: #257de0;
+  --unlucky: #ec4647;
+  --neutral: #efefef;
+  --seq-low: #cce3fd;
+  --seq-high: #0f4a96;
+  --accent: #1b64be;
+  --good-text: #006c10;
+  --bad-text: #b42324;
+  --radius: 12px;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --surface-sunk: #222222;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --hairline: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --lucky: #338ced;
+    --unlucky: #eb6263;
+    --neutral: #383838;
+    --seq-low: #0e3d7e;
+    --seq-high: #9dc8f7;
+    --accent: #6aabf1;
+    --good-text: #53c556;
+    --bad-text: #f08788;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.muted {
+  color: var(--ink-2);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.section {
+  margin-top: 32px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.section-head p {
+  max-width: 62ch;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.chip.live::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--unlucky);
+}
+
+.scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+figure {
+  margin: 0;
+}
+
+figcaption {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  margin-top: 8px;
+}
+
+/* Observable Plot output */
+.chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Wide grids scroll sideways on small screens instead of shrinking. */
+.scroll-x .chart svg {
+  max-width: none;
+}
+
+.chart [aria-label='tip'] {
+  font-family: var(--font);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.key-gradient {
+  width: 96px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--seq-low), var(--seq-high));
+}
+
+.key-diverging {
+  width: 96px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--unlucky), var(--neutral), var(--lucky));
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: 14px;
+  }
+  .wrap {
+    padding: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

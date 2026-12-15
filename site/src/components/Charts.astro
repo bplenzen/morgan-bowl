@@ -1,0 +1,108 @@
+---
+import type { SeasonData } from '../lib/types';
+
+interface Props {
+  data: SeasonData;
+}
+
+const { data } = Astro.props;
+const names = new Map(data.teams.map((t) => [t.roster_id, t.team_name]));
+// Only what the charts need, to keep the page light.
+const payload = {
+  teams: data.teams.map((t) => ({
+    id: t.roster_id,
+    name: t.team_name,
+    wins: t.wins,
+    losses: t.losses,
+    ties: t.ties,
+    expected: t.expected_wins,
+    luck: t.wins_over_expected,
+    label: t.luck_label,
+    standing: t.standing,
+  })),
+  weeks: data.weeks
+    .filter((w) => w.is_final)
+    .map((w) => ({
+      id: w.roster_id,
+      week: w.week,
+      playoffs: w.is_playoffs,
+      points: w.points,
+      result: w.result,
+      rank: w.score_rank,
+      n: w.teams_this_week,
+      beat: w.all_play_wins,
+      opp: w.opponent_roster_id == null ? null : names.get(w.opponent_roster_id),
+      oppPoints: w.opponent_points,
+    })),
+  swap: data.swap.map((s) => ({ id: s.roster_id, of: s.schedule_of_roster_id, w: s.wins, l: s.losses, t: s.ties })),
+};
+---
+
+<section class="section">
+  <div class="section-head">
+    <h2>Luck ledger</h2>
+    <p class="muted small">Wins above or below what each team's scores deserved.</p>
+  </div>
+  <figure class="card">
+    <div class="chart-legend" aria-hidden="true">
+      <span class="key"><i style="background: var(--lucky)"></i>Lucky: more wins than their scores earned</span>
+      <span class="key"><i style="background: var(--unlucky)"></i>Unlucky: fewer</span>
+    </div>
+    <div class="chart" data-chart="ledger" role="img" aria-label="Bar chart of wins over expected for each team. Values are in the standings table."></div>
+  </figure>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Record vs. deserved record</h2>
+    <p class="muted small">Above the line: won more than their scores earned. Below: robbed.</p>
+  </div>
+  <figure class="card">
+    <div class="chart" data-chart="deserved" role="img" aria-label="Scatter plot of actual wins against expected wins. Values are in the standings table."></div>
+  </figure>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Week by week</h2>
+    <p class="muted small">
+      Each cell is a team's week, shaded by how much of the league that score beat. W or L is what
+      actually happened: a strong-colored L is bad luck, a faint W is good luck. Bold marks the extremes.
+    </p>
+  </div>
+  <figure class="card">
+    <div class="chart-legend" aria-hidden="true">
+      <span class="key">Outscored 0% of the league <span class="key-gradient"></span> 100%</span>
+    </div>
+    <div class="scroll-x">
+      <div class="chart" data-chart="heatmap" role="img" aria-label="Heat map of each team's weekly all-play results."></div>
+    </div>
+  </figure>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>What if you had their schedule?</h2>
+    <p class="muted small">
+      Each row is a team's weekly scores played against the schedule in each column. Numbers are wins.
+      The outlined diagonal is the actual record.
+    </p>
+  </div>
+  <figure class="card">
+    <div class="chart-legend" aria-hidden="true">
+      <span class="key">Fewer wins <span class="key-diverging"></span> More wins than actual</span>
+    </div>
+    <div class="scroll-x">
+      <div class="chart" data-chart="swap" role="img" aria-label="Matrix of each team's record against every other team's schedule."></div>
+    </div>
+  </figure>
+</section>
+
+<script type="application/json" id="chart-data" set:html={JSON.stringify(payload)} />
+
+<script>
+  import { renderCharts } from '../scripts/charts';
+
+  const el = document.getElementById('chart-data');
+  if (el?.textContent) renderCharts(JSON.parse(el.textContent));
+</script>

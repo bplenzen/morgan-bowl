@@ -1,38 +1,20 @@
-name: "morgan_bowl_dbt"
-version: "1.0.0"
+name: morgan_bowl
+version: "2.0.0"
 config-version: 2
-
-profile: "morgan-bowl"
+profile: morgan_bowl
 
 model-paths: ["models"]
-analysis-paths: ["analysis"]
 test-paths: ["tests"]
-seed-paths: ["seeds"]
 macro-paths: ["macros"]
-snapshot-paths: ["snapshots"]
+clean-targets: ["target", "logs"]
 
-dispatch:
-  - macro_namespace: dbt
-    search_order: [dbt, dbt_duckdb]
-
-# Project variables - configure these for your league
 vars:
-  league_size: 12  # Total number of teams in the league
-  playoff_teams: 6  # Number of teams that make playoffs (top half)
+  # A game decided by less than this many points counts as a close game.
+  close_game_margin: 5
 
 models:
-  morgan_bowl_dbt:
-    +schema: analytics
-    +materialized: table
+  morgan_bowl:
     staging:
-      +schema: staging
       +materialized: view
-      tests:
-        - assert_two_rosters_per_matchup
-    intermediate:
-      +schema: analytics
-      +materialized: ephemeral
-      +tags: ['intermediate']
     marts:
-      +schema: analytics
       +materialized: table

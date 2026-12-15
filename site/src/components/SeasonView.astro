@@ -1,0 +1,205 @@
+---
+import type { SeasonData } from '../lib/types';
+import { signed, winPct, fixed } from '../lib/format';
+import { seasonStatus } from '../lib/season';
+import Bracket from './Bracket.astro';
+import LuckTable from './LuckTable.astro';
+import Awards from './Awards.astro';
+import Charts from './Charts.astro';
+
+interface Props {
+  data: SeasonData;
+}
+
+const { data } = Astro.props;
+const { league, teams } = data;
+const status = seasonStatus(data);
+const byLuck = [...teams].sort((a, b) => b.wins_over_expected - a.wins_over_expected);
+const luckiest = byLuck[0];
+const unluckiest = byLuck.at(-1);
+const bestOnPaper = [...teams].sort((a, b) => b.all_play_pct - a.all_play_pct)[0];
+const toughest = [...teams].sort((a, b) => b.opponent_vs_their_avg - a.opponent_vs_their_avg)[0];
+const weeksLabel = league.regular_season_complete
+  ? `${league.final_regular_weeks}-week regular season`
+  : `Through week ${league.last_final_week ?? 0} of ${league.playoff_week_start - 1}`;
+const hasBracket = data.bracket.length > 0;
+const leagueKind = league.league_type === 'redraft' ? '' : ` · ${league.league_type}`;
+---
+
+<section class="title">
+  <div>
+    <p class="muted small">{league.season} · {league.total_rosters} teams{leagueKind}</p>
+    <h1>{league.name}</h1>
+  </div>
+  <span class={`chip${status.live ? ' live' : ''}`}>{status.label}</span>
+</section>
+
+{
+  teams.length === 0 ? (
+    <p class="card section">No games have been played yet this season.</p>
+  ) : (
+    <>
+      <section class="tiles" aria-label="Highlights">
+        {luckiest && (
+          <div class="card tile">
+            <p class="muted small">Luckiest</p>
+            <p class="tile-value">{signed(luckiest.wins_over_expected)} wins</p>
+            <p>{luckiest.team_name}</p>
+            <p class="muted small">
+              {luckiest.wins}–{luckiest.losses} record, deserved about {fixed(luckiest.expected_wins)} wins
+            </p>
+          </div>
+        )}
+        {unluckiest && (
+          <div class="card tile">
+            <p class="muted small">Unluckiest</p>
+            <p class="tile-value">{signed(unluckiest.wins_over_expected)} wins</p>
+            <p>{unluckiest.team_name}</p>
+            <p class="muted small">
+              {unluckiest.wins}–{unluckiest.losses} record, deserved about {fixed(unluckiest.expected_wins)} wins
+            </p>
+          </div>
+        )}
+        {bestOnPaper && (
+          <div class="card tile">
+            <p class="muted small">Best team on paper</p>
+            <p class="tile-value">{winPct(bestOnPaper.all_play_pct)}</p>
+            <p>{bestOnPaper.team_name}</p>
+            <p class="muted small">
+              Would beat {Math.round(bestOnPaper.all_play_pct * 100)}% of the league in an average week
+            </p>
+          </div>
+        )}
+        {toughest && (
+          <div class="card tile">
+            <p class="muted small">Toughest schedule</p>
+            <p class="tile-value">{signed(toughest.opponent_vs_their_avg)} pts</p>
+            <p>{toughest.team_name}</p>
+            <p class="muted small">Opponents scored this much above their own average each week</p>
+          </div>
+        )}
+      </section>
+
+      {hasBracket && <Bracket data={data} />}
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Standings and luck</h2>
+          <p class="muted small">{weeksLabel}. Tap a column to sort.</p>
+        </div>
+        <LuckTable teams={teams} />
+      </section>
+
+      <Charts data={data} />
+
+      <Awards data={data} />
+
+      <section class="section card method">
+        <h2>How it's calculated</h2>
+        <dl>
+          <dt>All-play record</dt>
+          <dd>
+            Each week, your score is compared with every other team, not just your opponent. Outscore
+            9 of 11 teams and that week counts as 9–2.
+          </dd>
+          <dt>Expected wins</dt>
+          <dd>
+            Your all-play win rate times games played. It's the record a team with your scores would
+            have against an average schedule.
+          </dd>
+          <dt>Luck</dt>
+          <dd>
+            Actual wins minus expected wins. Across a league, luck adds up to zero: one team's lucky
+            win is another's unlucky loss. Labels: ±0.5 wins is fair, beyond ±1.5 is very lucky or very
+            unlucky.
+          </dd>
+          <dt>Toughest schedule</dt>
+          <dd>
+            How far your opponents scored above (or below) their own season average in the weeks they
+            played you.
+          </dd>
+          <dt>Better schedules</dt>
+          <dd>
+            How many other teams' schedules would have given you a better record with your same weekly
+            scores.
+          </dd>
+          <dt>Lineup efficiency</dt>
+          <dd>
+            Points scored divided by Sleeper's max potential points (your best possible lineup each
+            week).
+          </dd>
+        </dl>
+        <p class="muted small">
+          Regular-season luck uses final weeks only. Records and points are checked against Sleeper's
+          official numbers on every build.
+        </p>
+      </section>
+    </>
+  )
+}
+
+<style>
+  .title {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 28px 0 20px;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .tiles {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tile {
+      padding: 12px;
+    }
+    .tile-value {
+      font-size: 1.35rem;
+    }
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px;
+  }
+  .tile-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 2px 0;
+  }
+  .tile p:nth-child(3) {
+    font-weight: 600;
+  }
+  .method dl {
+    display: grid;
+    grid-template-columns: minmax(140px, 200px) 1fr;
+    gap: 10px 20px;
+    margin: 16px 0;
+  }
+  .method dt {
+    font-weight: 600;
+  }
+  .method dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  @media (max-width: 600px) {
+    .method dl {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+    .method dd {
+      margin-bottom: 10px;
+    }
+  }
+</style>

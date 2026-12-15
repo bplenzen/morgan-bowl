@@ -1,0 +1,108 @@
+---
+import type { SeasonData } from '../lib/types';
+import { fixed, ordinal } from '../lib/format';
+import { AWARD_LABELS } from '../lib/season';
+
+interface Props {
+  data: SeasonData;
+}
+
+const { data } = Astro.props;
+const order = Object.keys(AWARD_LABELS);
+const weeks = [...new Set(data.awards.map((a) => a.week))].sort((a, b) => b - a);
+const latest = weeks[0];
+
+function detail(a: SeasonData['awards'][number]) {
+  const vs = a.opponent_team_name ? ` vs ${a.opponent_team_name} (${fixed(a.opponent_points, 2)})` : '';
+  switch (a.award) {
+    case 'luckiest_win':
+      return `Won with the ${ordinal(a.score_rank)}-best score of ${a.teams_this_week}${vs}`;
+    case 'unluckiest_loss':
+      return `Lost with the ${ordinal(a.score_rank)}-best score of ${a.teams_this_week}${vs}`;
+    case 'closest_game':
+    case 'biggest_blowout':
+      return `Won by ${fixed(a.points - (a.opponent_points ?? 0), 2)}${vs}`;
+    default:
+      return a.opponent_team_name ? `vs ${a.opponent_team_name}` : 'No game this week';
+  }
+}
+---
+
+{
+  weeks.length > 0 && (
+    <section class="section" id="awards">
+      <div class="section-head">
+        <h2>Weekly awards</h2>
+        <label class="week-pick small muted">
+          Week{' '}
+          <select data-week-select>
+            {weeks.map((w) => (
+              <option value={w} selected={w === latest}>
+                {w}
+                {data.awards.find((a) => a.week === w)?.is_playoffs ? ' (playoffs)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {weeks.map((w) => (
+        <div class="awards" data-week={w} hidden={w !== latest}>
+          {data.awards
+            .filter((a) => a.week === w)
+            .sort((a, b) => order.indexOf(a.award) - order.indexOf(b.award))
+            .map((a) => (
+              <div class="card award">
+                <p class="muted small">{AWARD_LABELS[a.award] ?? a.award}</p>
+                <p class="who">{a.team_name}</p>
+                <p class="pts num">{fixed(a.points, 2)}</p>
+                <p class="muted small">{detail(a)}</p>
+              </div>
+            ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<script>
+  for (const select of document.querySelectorAll<HTMLSelectElement>('[data-week-select]')) {
+    const section = select.closest('section')!;
+    select.addEventListener('change', () => {
+      for (const panel of section.querySelectorAll<HTMLElement>('[data-week]')) {
+        panel.hidden = panel.dataset.week !== select.value;
+      }
+    });
+  }
+</script>
+
+<style>
+  .awards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .awards[hidden] {
+    display: none;
+  }
+  .award {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .who {
+    font-weight: 600;
+  }
+  .pts {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+</style>

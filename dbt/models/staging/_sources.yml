@@ -1,0 +1,19 @@
+version: 2
+
+# Raw Sleeper data. `morgan-bowl fetch` downloads it as newline-delimited JSON and
+# `morgan-bowl load` puts it in the raw schema with explicit column types
+# (src/morgan_bowl/load.py). Every run starts from scratch.
+sources:
+  - name: sleeper
+    schema: raw
+    tables:
+      - name: leagues
+        description: One row per league season.
+      - name: managers
+        description: >
+          One row per roster (team) per league season, with the owner's names and
+          Sleeper's official record, used to check ours.
+      - name: matchups
+        description: One row per roster per week. is_final is false for an in-progress week.
+      - name: brackets
+        description: Playoff (winners) and consolation (losers) bracket games.

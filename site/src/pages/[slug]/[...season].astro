@@ -1,0 +1,61 @@
+---
+// /<slug>/ shows the latest season; /<slug>/<season>/ shows any season.
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import SeasonView from '../../components/SeasonView.astro';
+import { getIndex, getSeason, href } from '../../lib/data';
+import { signed } from '../../lib/format';
+
+export const getStaticPaths = (() => {
+  return getIndex().leagues.flatMap((league) => [
+    { params: { slug: league.slug, season: undefined }, props: { season: league.latest_season } },
+    ...league.seasons.map((season) => ({
+      params: { slug: league.slug, season: String(season) },
+      props: { season },
+    })),
+  ]);
+}) satisfies GetStaticPaths;
+
+const { slug } = Astro.params;
+const { season } = Astro.props;
+const league = getIndex().leagues.find((l) => l.slug === slug)!;
+const data = getSeason(slug, season);
+const byLuck = [...data.teams].sort((a, b) => b.wins_over_expected - a.wins_over_expected);
+const title = `${data.league.name} ${season} · luck`;
+const description = byLuck.length
+  ? `Luckiest: ${byLuck[0].team_name} (${signed(byLuck[0].wins_over_expected)} wins). ` +
+    `Unluckiest: ${byLuck.at(-1)!.team_name} (${signed(byLuck.at(-1)!.wins_over_expected)} wins).`
+  : `${data.league.name} ${season}`;
+---
+
+<Base title={title} description={description}>
+  <nav slot="header" class="seasons" aria-label="Seasons">
+    {
+      league.seasons.map((s) => (
+        <a
+          href={href(`${slug}/${s}`)}
+          class="chip"
+          aria-current={s === season ? 'page' : undefined}
+        >
+          {s}
+        </a>
+      ))
+    }
+  </nav>
+  <SeasonView data={data} />
+</Base>
+
+<style>
+  .seasons {
+    display: flex;
+    gap: 6px;
+  }
+  .seasons a {
+    text-decoration: none;
+  }
+  .seasons a[aria-current='page'] {
+    color: var(--ink);
+    border-color: var(--ink-2);
+    font-weight: 600;
+  }
+</style>

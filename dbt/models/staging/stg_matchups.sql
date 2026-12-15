@@ -1,134 +1,14 @@
-{{ config(materialized='view') }}
-
-with unioned as (
-    select
-        1 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_01') }}
-
-    union all
-
-    select
-        2 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_02') }}
-
-    union all
-
-    select
-        3 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_03') }}
-
-    union all
-
-    select
-        4 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_04') }}
-
-    union all
-
-    select
-        5 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_05') }}
-
-    union all
-
-    select
-        6 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_06') }}
-
-    union all
-
-    select
-        7 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_07') }}
-
-    union all
-
-    select
-        8 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_08') }}
-
-    union all
-
-    select
-        9 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_09') }}
-
-    union all
-
-    select
-        10 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_10') }}
-
-    union all
-
-    select
-        11 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_11') }}
-
-    union all
-
-    select
-        12 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_12') }}
-
-    union all
-
-    select
-        13 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_13') }}
-
-    union all
-
-    select
-        14 as week,
-        matchup_id,
-        roster_id,
-        points
-    from {{ source('staging', 'matchups_week_14') }}
-)
-
 select
-    week,
-    matchup_id,
-    roster_id,
-    points
-from unioned
+    m.league_id,
+    l.season,
+    m.week,
+    m.roster_id,
+    -- Sleeper leaves matchup_id empty for teams with no game that week (playoff byes and
+    -- eliminated teams).
+    nullif(m.matchup_id, 0) as matchup_id,
+    m.points,
+    m.is_final,
+    m.week >= l.playoff_week_start as is_playoffs
+from {{ source('sleeper', 'matchups') }} as m
+inner join {{ ref('stg_leagues') }} as l
+    on m.league_id = l.league_id
