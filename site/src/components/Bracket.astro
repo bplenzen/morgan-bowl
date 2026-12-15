@@ -1,0 +1,184 @@
+---
+import type { BracketGame, SeasonData } from '../lib/types';
+import { fixed, ordinal } from '../lib/format';
+import { feederLabel, placementLabel, roundLabel } from '../lib/season';
+
+interface Props {
+  data: SeasonData;
+}
+
+const { data } = Astro.props;
+const brackets = (['winners', 'losers'] as const)
+  .map((kind) => {
+    const games = data.bracket.filter((g) => g.bracket === kind);
+    const rounds = [...new Set(games.map((g) => g.round))].sort((a, b) => a - b);
+    return {
+      kind,
+      title: kind === 'winners' ? 'Playoffs' : 'Consolation bracket',
+      rounds: rounds.map((round) => ({
+        round,
+        games: games
+          .filter((g) => g.round === round)
+          .sort((a, b) => (a.placement ?? 0) - (b.placement ?? 0) || a.match_id - b.match_id),
+      })),
+    };
+  })
+  .filter((b) => b.rounds.length);
+
+function weeks(game: BracketGame) {
+  return game.week_start === game.week_end
+    ? `Week ${game.week_start}`
+    : `Weeks ${game.week_start}–${game.week_end}`;
+}
+
+function slot(game: BracketGame, n: 1 | 2) {
+  const id = n === 1 ? game.team1_roster_id : game.team2_roster_id;
+  const name = n === 1 ? game.team1_name : game.team2_name;
+  const seed = n === 1 ? game.team1_seed : game.team2_seed;
+  const points = n === 1 ? game.team1_points : game.team2_points;
+  const rank = n === 1 ? game.team1_score_rank : game.team2_score_rank;
+  const from = n === 1 ? game.team1_from : game.team2_from;
+  const otherPoints = n === 1 ? game.team2_points : game.team1_points;
+  let won: boolean;
+  let lost: boolean;
+  if (game.bracket === 'winners') {
+    won = game.winner_roster_id != null && game.winner_roster_id === id;
+    lost = game.loser_roster_id != null && game.loser_roster_id === id;
+  } else {
+    // In a toilet-bowl consolation bracket Sleeper's "winner" is the team that advances,
+    // which can be the lower scorer. Show who won the game itself.
+    const decided = game.status === 'final' && points != null && otherPoints != null;
+    won = decided && points! > otherPoints!;
+    lost = decided && points! < otherPoints!;
+  }
+  // An unlucky playoff exit: a top-3 score in the league that week, and still out.
+  const robbed =
+    game.bracket === 'winners' && lost && rank != null && rank <= 3 && game.week_start === game.week_end;
+  return { id, name: name ?? feederLabel(from), placeholder: !name, seed, points, rank, won, lost, robbed };
+}
+---
+
+<section class="section" id="playoffs">
+  {
+    brackets.map((bracket) => (
+      <div class="bracket-block">
+        <div class="section-head">
+          <h2>{bracket.title}</h2>
+          {bracket.kind === 'winners' && (
+            <p class="muted small">Seeds are regular-season finish. Scores update during games.</p>
+          )}
+        </div>
+        <div class="scroll-x">
+          <div class="rounds" style={`--rounds: ${bracket.rounds.length}`}>
+            {bracket.rounds.map(({ games }) => (
+              <div class="round">
+                <h3 class="muted small">
+                  {roundLabel(games[0], data.bracket)} · {weeks(games[0])}
+                </h3>
+                {games.map((game) => {
+                  const teams = [slot(game, 1), slot(game, 2)];
+                  const label = placementLabel(game);
+                  const showPoints = game.status !== 'upcoming';
+                  return (
+                    <article class={`game ${game.status}`}>
+                      {(label || game.status === 'live') && (
+                        <p class="game-label small">
+                          {label && <span>{label}</span>}
+                          {game.status === 'live' && <span class="chip live">Live</span>}
+                        </p>
+                      )}
+                      {teams.map((t) => (
+                        <div class:list={['slot', { won: t.won, lost: t.lost, placeholder: t.placeholder }]}>
+                          <span class="seed num muted">{t.seed ?? ''}</span>
+                          <span class="name">{t.name}</span>
+                          <span class="pts num">{showPoints && t.points != null ? fixed(t.points, 2) : ''}</span>
+                          {t.robbed && (
+                            <span class="robbed small">
+                              {ordinal(t.rank!)}-highest score of {game.teams_in_league}, still lost
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </article>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  .bracket-block + .bracket-block {
+    margin-top: 24px;
+  }
+  .rounds {
+    display: grid;
+    grid-template-columns: repeat(var(--rounds), minmax(240px, 1fr));
+    gap: 16px;
+    min-width: calc(var(--rounds) * 250px);
+    align-items: center;
+  }
+  .round {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .round h3 {
+    font-weight: 500;
+  }
+  .game {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .game.live {
+    border-color: var(--unlucky);
+  }
+  .game-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 0;
+    color: var(--ink-2);
+  }
+  .slot {
+    display: grid;
+    grid-template-columns: 20px 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 8px 12px;
+  }
+  .slot + .slot {
+    border-top: 1px solid var(--hairline);
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .won .name,
+  .won .pts {
+    font-weight: 700;
+  }
+  .lost {
+    color: var(--ink-2);
+  }
+  .placeholder .name {
+    color: var(--ink-2);
+    font-style: italic;
+  }
+  .seed {
+    font-size: 0.8125rem;
+    text-align: right;
+  }
+  .robbed {
+    grid-column: 2 / -1;
+    color: var(--bad-text);
+  }
+</style>

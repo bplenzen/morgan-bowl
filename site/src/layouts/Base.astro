@@ -1,0 +1,94 @@
+---
+import '../styles/global.css';
+import { getIndex, href } from '../lib/data';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const { meta } = getIndex();
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/favicon.svg`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href={href()}>Fantasy Luck</a>
+        <slot name="header" />
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer class="wrap site-footer muted small">
+      <p>
+        Data from Sleeper's public API
+        {
+          meta.fetched_at && (
+            <>
+              , updated <time datetime={meta.fetched_at} data-local-time>{meta.fetched_at.replace('T', ' ').replace('+00:00', ' UTC')}</time>
+            </>
+          )
+        }. Rebuilt automatically by GitHub Actions.
+        <a href="https://github.com/bplenzen/morgan-bowl">Source</a>
+      </p>
+    </footer>
+    <script>
+      // Show update times in the reader's own time zone.
+      const format = new Intl.DateTimeFormat(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      for (const el of document.querySelectorAll<HTMLTimeElement>('time[data-local-time]')) {
+        el.textContent = format.format(new Date(el.dateTime));
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .site-header .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+  .site-footer {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+</style>

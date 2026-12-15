@@ -1,0 +1,220 @@
+---
+import type { Team } from '../lib/types';
+import { fixed, pct, record, signed, winPct } from '../lib/format';
+
+interface Props {
+  teams: Team[];
+}
+
+const { teams } = Astro.props;
+const maxLuck = Math.max(1, ...teams.map((t) => Math.abs(t.wins_over_expected)));
+const others = Math.max(0, teams.length - 1);
+
+// [header, tooltip, sort value]
+const columns: [string, string, (t: Team) => number | string][] = [
+  ['#', 'Regular-season finish', (t) => t.standing],
+  ['Team', 'Team name', (t) => t.team_name.toLowerCase()],
+  ['Luck', 'Actual minus expected wins', (t) => t.wins_over_expected],
+  ['Record', 'Actual record', (t) => t.wins + 0.5 * t.ties],
+  ['Expected', 'Expected wins from the all-play record', (t) => t.expected_wins],
+  ['All-play', 'Record against every team, every week', (t) => t.all_play_pct],
+  ['vs median', 'Weeks above / below the league median score', (t) => t.median_wins],
+  ['Close', 'Record in games decided by under 5 points', (t) => t.close_wins - t.close_losses],
+  ['PF', 'Points for', (t) => t.points_for],
+  ['PA', 'Points against', (t) => t.points_against],
+  ['Better scheds', "Other teams' schedules that would have given a better record", (t) => t.better_schedules],
+  ['Lineup', 'Points scored / max potential points', (t) => t.lineup_efficiency ?? 0],
+];
+---
+
+<div class="card table-card scroll-x">
+  <table class="luck num" data-sortable>
+    <thead>
+      <tr>
+        {
+          columns.map(([label, title], i) => (
+            <th scope="col" title={title} aria-sort={i === 0 ? 'ascending' : undefined}>
+              <button type="button" data-col={i}>{label}</button>
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        teams.map((t) => {
+          const width = (Math.abs(t.wins_over_expected) / maxLuck) * 50;
+          const values = columns.map(([, , value]) => value(t));
+          return (
+            <tr data-values={JSON.stringify(values)}>
+              <td>{t.standing}</td>
+              <th scope="row" class="team">
+                <span class="team-name">{t.team_name}</span>
+                {t.team_name !== t.display_name && <span class="muted small">{t.display_name}</span>}
+              </th>
+              <td class="luck-cell">
+                <span class="luck-value">{signed(t.wins_over_expected)}</span>
+                <span class="luck-bar" aria-hidden="true">
+                  <i
+                    class={t.wins_over_expected >= 0 ? 'pos' : 'neg'}
+                    style={`width:${width}%;${t.wins_over_expected >= 0 ? 'left:50%' : `right:50%`}`}
+                  />
+                </span>
+                <span class="muted small label">{t.luck_label}</span>
+              </td>
+              <td>{record(t.wins, t.losses, t.ties)}</td>
+              <td>{fixed(t.expected_wins)}</td>
+              <td>
+                {record(t.all_play_wins, t.all_play_losses, t.all_play_ties)}
+                <span class="muted small"> {winPct(t.all_play_pct)}</span>
+              </td>
+              <td>{record(t.median_wins, t.median_losses)}</td>
+              <td>{record(t.close_wins, t.close_losses)}</td>
+              <td>{fixed(t.points_for)}</td>
+              <td>{fixed(t.points_against)}</td>
+              <td>
+                {t.better_schedules ?? '–'}
+                <span class="muted small"> of {others}</span>
+              </td>
+              <td>{pct(t.lineup_efficiency)}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>
+
+<script>
+  // Click a column header to sort; click again to reverse.
+  for (const table of document.querySelectorAll<HTMLTableElement>('table[data-sortable]')) {
+    const tbody = table.tBodies[0];
+    const headers = [...table.querySelectorAll<HTMLTableCellElement>('thead th')];
+    let current = { col: 0, dir: 1 };
+    table.querySelectorAll<HTMLButtonElement>('thead button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const col = Number(button.dataset.col);
+        // Numbers sort high-to-low first (except the # column); names A-Z.
+        const firstDir = col <= 1 ? 1 : -1;
+        current = { col, dir: current.col === col ? -current.dir : firstDir };
+        const rows = [...tbody.rows];
+        rows.sort((a, b) => {
+          const va = JSON.parse(a.dataset.values!)[col];
+          const vb = JSON.parse(b.dataset.values!)[col];
+          return (va > vb ? 1 : va < vb ? -1 : 0) * current.dir;
+        });
+        tbody.append(...rows);
+        headers.forEach((th, i) =>
+          i === col
+            ? th.setAttribute('aria-sort', current.dir === 1 ? 'ascending' : 'descending')
+            : th.removeAttribute('aria-sort'),
+        );
+      });
+    });
+  }
+</script>
+
+<style>
+  .table-card {
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--hairline);
+  }
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  thead th {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    padding: 0;
+  }
+  thead button {
+    all: unset;
+    cursor: pointer;
+    display: block;
+    padding: 10px 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  thead button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  th[aria-sort] button {
+    color: var(--ink);
+  }
+  th[aria-sort='ascending'] button::after {
+    content: ' ↑';
+  }
+  th[aria-sort='descending'] button::after {
+    content: ' ↓';
+  }
+  th:nth-child(2),
+  td:nth-child(2) {
+    text-align: left;
+  }
+  .team {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    font-weight: 400;
+    max-width: 220px;
+    display: table-cell;
+  }
+  .team-name {
+    display: block;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .team .small {
+    display: block;
+  }
+  .luck-cell {
+    display: grid;
+    grid-template-columns: 3.2em 64px;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    align-items: center;
+    justify-content: end;
+  }
+  .luck-value {
+    font-weight: 600;
+  }
+  .luck-cell .label {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
+  .luck-bar {
+    position: relative;
+    height: 10px;
+    background: linear-gradient(var(--axis), var(--axis)) center / 1px 100% no-repeat;
+  }
+  .luck-bar i {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+  }
+  .luck-bar i.pos {
+    background: var(--lucky);
+    border-radius: 0 3px 3px 0;
+  }
+  .luck-bar i.neg {
+    background: var(--unlucky);
+    border-radius: 3px 0 0 3px;
+  }
+</style>

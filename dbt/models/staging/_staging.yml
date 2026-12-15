@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_leagues
+    description: One row per league season, with playoff settings.
+    columns:
+      - name: league_id
+        data_tests: [unique, not_null]
+      - name: slug
+        data_tests: [not_null]
+      - name: playoff_week_start
+        data_tests: [not_null]
+  - name: stg_managers
+    description: One row per team per league season.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [league_id, roster_id]
+    columns:
+      - name: team_name
+        data_tests: [not_null]
+  - name: stg_matchups
+    description: One row per team per week.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [league_id, week, roster_id]
+    columns:
+      - name: league_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_leagues')
+                field: league_id
+  - name: stg_brackets
+    description: Bracket games with the week(s) each round is played.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [league_id, bracket, match_id]
+    columns:
+      - name: bracket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [winners, losers]

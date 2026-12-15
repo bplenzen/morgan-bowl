@@ -1,39 +1,37 @@
-[tool.poetry]
+[project]
 name = "morgan-bowl"
-version = "0.1.0"
-description = "End-to-end DataOps lab for Sleeper fantasy football data"
-authors = ["Ben Lenzen"]
+version = "2.0.0"
+description = "Fantasy football luck analytics for Sleeper leagues, published as a static site"
 readme = "README.md"
-packages = [
-    { include = "morgan_bowl", from = "src" },
+requires-python = ">=3.13"
+dependencies = [
+    "dbt-core>=1.12,<1.13",
+    "dbt-duckdb>=1.12,<1.13",
+    "duckdb>=1.4",
+    "httpx>=0.28",
+    "pyyaml>=6.0",
+    "tenacity>=9.1",
 ]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-httpx = ">=0.27,<0.28"
-pydantic = ">=2.7,<3.0"
-duckdb = ">=1.1,<1.2"
-polars = ">=0.20,<0.21"
-python-dotenv = ">=1.0,<2.0"
-structlog = ">=24.1,<25.0"
-tenacity = ">=9.1,<10.0"
-dbt-core = "~1.10.0"
-dbt-duckdb = "~1.9.0"
-pyarrow = "^21.0.0"
-pyyaml = "^6.0.3"
-psycopg2-binary = "^2.9.9"
-streamlit = "^1.50.0"
-plotly = "^6.3.1"
-pandas = "^2.3.3"
+[project.scripts]
+morgan-bowl = "morgan_bowl.cli:main"
 
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.3.0"
-ruff = "^0.5.0"
-black = "^24.4"
-isort = "^5.13"
-mypy = "^1.10"
-pre-commit = "^3.7"
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

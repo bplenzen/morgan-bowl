@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_matchups
+    description: >
+      One row per team per week (final and live) with the opponent, the result, and the
+      weekly all-play record: how many teams this score beat, lost to, and tied.
+    columns:
+      - name: matchup_key
+        data_tests: [unique, not_null]
+      - name: result
+        description: W, L or T. Empty for a team with no game that week (playoff bye).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [W, L, T]
+      - name: all_play_wins
+        data_tests: [not_null]
+
+  - name: fct_luck
+    description: >
+      One row per team per league season over final regular-season weeks. expected_wins is
+      all-play win percentage times games played; wins_over_expected is the luck number.
+    columns:
+      - name: luck_key
+        data_tests: [unique, not_null]
+      - name: expected_wins
+        data_tests: [not_null]
+      - name: luck_label
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Very lucky, Lucky, Fair, Unlucky, Very unlucky]
+
+  - name: fct_schedule_swap
+    description: Each team's record against every other team's schedule.
+    columns:
+      - name: swap_key
+        data_tests: [unique, not_null]
+
+  - name: fct_bracket
+    description: Playoff and consolation bracket games with scores.
+    columns:
+      - name: bracket_key
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [final, live, upcoming]
+
+  - name: fct_weekly_awards
+    description: Weekly superlatives, one row per award per final week.
+    columns:
+      - name: award_key
+        data_tests: [unique, not_null]
+
+  - name: dim_league_seasons
+    description: One row per league season, used to build the site's pages.
+    columns:
+      - name: league_id
+        data_tests: [unique, not_null]

@@ -1,0 +1,10 @@
+# Leagues to publish. One league_id per league is enough: older seasons are found by
+# following Sleeper's previous_league_id links, and next season's renewal is found
+# automatically (see src/morgan_bowl/discover.py). Any season's league_id works.
+#
+# slug becomes the URL: https://<user>.github.io/morgan-bowl/<slug>/
+leagues:
+  - slug: morgan-bowl
+    league_id: "1312059878126157824"   # morgan bowl 5.0 (2026)
+  - slug: uptown-letdowns
+    league_id: "1389709879849021440"   # The Uptown Letdowns (2026)
