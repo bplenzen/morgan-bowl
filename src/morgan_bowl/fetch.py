@@ -1,6 +1,7 @@
 """Download every configured league from Sleeper into newline-delimited JSON files.
 
-Each run fetches everything from scratch. A full season is about 25 small requests per
+Completed seasons that have been archived (see archive.py) come from the repo instead.
+Everything else is fetched from scratch on each run. A full season is about 25 small requests per
 league, so there is no incremental state to keep, cache, or commit back. dbt reads
 these files directly as sources (see dbt/models/staging/_sources.yml).
 """
@@ -16,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from morgan_bowl import paths
+from morgan_bowl import archive, paths
 from morgan_bowl.discover import league_history
 from morgan_bowl.sleeper import Sleeper
 
@@ -171,8 +172,17 @@ def write_ndjson(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 def fetch_all(
-    leagues: list[LeagueConfig], raw_dir: Path = paths.RAW, api: Sleeper | None = None
+    leagues: list[LeagueConfig],
+    raw_dir: Path = paths.RAW,
+    api: Sleeper | None = None,
+    archive_dir: Path = paths.ARCHIVE,
 ) -> dict[str, Any]:
+    """Write every season of every league to ``raw_dir``.
+
+    Archived (completed) seasons are read from ``archive_dir`` and never fetched again.
+    """
+    archived = archive.load_index(archive_dir)
+    stand_ins = {lid: season.as_sleeper_league() for lid, season in archived.items()}
     owns_client = api is None
     api = api or Sleeper()
     try:
@@ -185,7 +195,18 @@ def fetch_all(
         }
         latest = str(state.get("league_create_season") or state["season"])
         for config in leagues:
-            for season in league_history(api, config.league_id, latest):
+            for season in league_history(api, config.league_id, latest, stand_ins):
+                if season["league_id"] in archived:
+                    frozen = archived[season["league_id"]]
+                    if frozen.slug != config.slug:
+                        raise archive.ArchiveError(
+                            f"{frozen.path} is archived as {frozen.slug!r}, "
+                            f"but leagues.yml calls it {config.slug!r}"
+                        )
+                    log.info("using archived %s %s", config.slug, season["season"])
+                    for table, rows in archive.read_season(frozen).items():
+                        tables[table].extend(rows)
+                    continue
                 if season.get("status") in NO_GAMES_YET:
                     log.info("%s %s has no games yet; skipping", config.slug, season["season"])
                     continue

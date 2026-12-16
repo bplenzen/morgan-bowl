@@ -10,6 +10,7 @@ every renewal without edits.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from morgan_bowl.sleeper import Sleeper
@@ -32,12 +33,24 @@ def find_renewal(api: Sleeper, league: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def league_history(api: Sleeper, league_id: str, latest_season: str) -> list[dict[str, Any]]:
+def league_history(
+    api: Sleeper,
+    league_id: str,
+    latest_season: str,
+    archived: Mapping[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """Return every season of the league as Sleeper league objects, oldest first.
 
     ``latest_season`` caps the forward search (Sleeper's ``league_create_season``).
+    ``archived`` maps league_id to a stand-in league object for seasons kept in the repo
+    archive: those are never looked up on Sleeper, so the chain survives a deleted league.
     """
-    start = api.league(league_id)
+    archived = archived or {}
+
+    def lookup(lid: str) -> dict[str, Any]:
+        return archived[lid] if lid in archived else api.league(lid)
+
+    start = lookup(league_id)
     chain = [start]
 
     previous = start.get("previous_league_id")
@@ -45,7 +58,7 @@ def league_history(api: Sleeper, league_id: str, latest_season: str) -> list[dic
     while previous and previous not in seen and previous != "0":
         seen.add(previous)
         try:
-            older = api.league(previous)
+            older = lookup(previous)
         except Exception:  # an old league can be deleted; stop the chain there
             log.warning("could not load previous league %s", previous)
             break

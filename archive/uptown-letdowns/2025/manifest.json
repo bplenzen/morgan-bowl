@@ -1,0 +1,20 @@
+{
+  "slug": "uptown-letdowns",
+  "season": 2025,
+  "league_id": "1251634383610187776",
+  "name": "The Uptown Letdowns",
+  "archived_at": "2026-12-15T23:57:42+00:00",
+  "source": "Sleeper API (https://api.sleeper.app/v1)",
+  "rows": {
+    "leagues": 1,
+    "managers": 10,
+    "matchups": 170,
+    "brackets": 11
+  },
+  "sha256": {
+    "leagues.ndjson": "21875f7ac99e377180b99cb9ab9e5bfe395f211abce7e5b2c4c7b025b49d48e3",
+    "managers.ndjson": "762066bbc9ac68d2d567019b6c8f8253b837f16ba2a1b9da59611dbf2ddd324e",
+    "matchups.ndjson": "736b3170f830f77c83076d478778f0f3d534ab914d10e70385292d8ff98dd689",
+    "brackets.ndjson": "17b5ce52107f5bd6f575b14cb0d63c9164c8ad60688b14c8634b49f39fa4a210"
+  }
+}

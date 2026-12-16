@@ -18,15 +18,7 @@ const cards = leagues.map((league) => {
 });
 ---
 
-<Base title="Fantasy Luck" description="Who's lucky, who's good, and who got robbed in our Sleeper leagues.">
-  <section class="hero">
-    <h1>Who's lucky, who's good, and who got robbed</h1>
-    <p class="muted">
-      Every week, your score is compared with every team in the league, not just your opponent.
-      That's the record you deserved. The gap between it and your actual record is luck.
-    </p>
-  </section>
-
+<Base title="Fantasy Luck" description="Luck analytics for our Sleeper fantasy football leagues.">
   <section class="leagues">
     {
       cards.map((card) => (
@@ -69,15 +61,8 @@ const cards = leagues.map((league) => {
 </Base>
 
 <style>
-  .hero {
-    padding: 40px 0 24px;
-    max-width: 64ch;
-  }
-  .hero p {
-    margin-top: 12px;
-    font-size: 1.0625rem;
-  }
   .leagues {
+    padding-top: 28px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;

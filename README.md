@@ -19,9 +19,14 @@ Sleeper API ──fetch──> data/raw/*.ndjson ──load──> DuckDB (raw s
      ──Astro build──> static site ──> GitHub Pages
 ```
 
-- **No state.** Every run downloads everything from Sleeper (about 25 small requests per
-  league season) and rebuilds from scratch. Nothing is committed back, so there is no
-  cache, database file or push token to go stale.
+- **No state for the current season.** Every run downloads it from Sleeper (about 25
+  small requests) and rebuilds from scratch. Nothing is committed back by CI, so there is
+  no cache, database file or push token to go stale.
+- **Finished seasons are locked.** Once a season is over its raw data is archived in
+  `archive/<league>/<season>/` with SHA-256 checksums and never fetched again, so a
+  renamed team or a deleted league on Sleeper can't change it. Each archived season also
+  has `expected.json`, exactly what the site shows for it: the build fails if any number
+  or name in a finished season changes.
 - **One config file.** `leagues.yml` lists each league once. Past seasons are found by
   following Sleeper's `previous_league_id` links, and next season's renewal is found
   automatically, so the file doesn't need editing each year.
@@ -50,12 +55,29 @@ The DuckDB file is `data/warehouse.duckdb` if you want to query it directly.
 ## Tests
 
 ```bash
-uv run pytest            # unit tests + a hand-checked 4-team league run through dbt
+uv run pytest            # unit tests, a hand-checked 4-team league, and archived seasons
+                         # rebuilt offline and compared with their locked snapshots
 uv run ruff check . && uv run ruff format --check .
 cd site && npm run check # TypeScript / Astro
 ```
 
 `uv run morgan-bowl build` also runs every dbt data test against the real leagues.
+
+## When a season ends
+
+After the championship is final, archive the season and lock its snapshot:
+
+```bash
+uv run morgan-bowl build      # the build log warns about finished, unarchived seasons
+uv run morgan-bowl archive    # copies them into archive/
+uv run morgan-bowl build
+uv run morgan-bowl snapshot   # writes archive/<league>/<season>/expected.json
+git add archive && git commit -m "Archive the 2026 season"
+```
+
+If a code change is meant to change a finished season (a bug fix), the build will fail
+and say so. Run `uv run morgan-bowl snapshot --update` and commit the reviewed diff of
+`expected.json` with the fix.
 
 ## Add a league
 
@@ -75,6 +97,7 @@ long number in `https://sleeper.com/leagues/<id>`), then push.
 | Path | What |
 | --- | --- |
 | `leagues.yml` | Leagues to publish |
+| `archive/` | Frozen raw data and locked output for finished seasons |
 | `src/morgan_bowl/` | Sleeper client, league discovery, fetch, load, export, CLI |
 | `dbt/models/staging/` | Typed views over the raw Sleeper data |
 | `dbt/models/marts/` | `fct_matchups`, `fct_luck`, `fct_schedule_swap`, `fct_bracket`, `fct_weekly_awards`, `dim_league_seasons` |
