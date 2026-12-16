@@ -23,7 +23,12 @@ season as (
         round(sum(points), 2) as points_for,
         round(sum(opponent_points), 2) as points_against,
         round(avg(points), 2) as avg_points,
-        round(stddev_samp(points), 2) as points_stddev,
+        -- Exact decimal sums instead of stddev_samp, whose floating-point result can
+        -- vary in the last digit between runs.
+        round(
+            sqrt((sum(points * points) - sum(points) * sum(points) / count(*)) / (count(*) - 1)),
+            2
+        ) as points_stddev,
         max(points) as high_score,
         min(points) as low_score,
         sum(all_play_wins) as all_play_wins,

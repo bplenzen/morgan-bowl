@@ -1,0 +1,20 @@
+{
+  "slug": "morgan-bowl",
+  "season": 2025,
+  "league_id": "1260408876017143808",
+  "name": "morgan bowl 4.0",
+  "archived_at": "2026-12-15T23:57:42+00:00",
+  "source": "Sleeper API (https://api.sleeper.app/v1)",
+  "rows": {
+    "leagues": 1,
+    "managers": 12,
+    "matchups": 204,
+    "brackets": 14
+  },
+  "sha256": {
+    "leagues.ndjson": "4f70874377f85aaf347958dd6c5089057f1c890083c970d11ce0fc87e38d51de",
+    "managers.ndjson": "116c9bd2766470a1f9e50d764d8ba3227b75e28df25c4f12756b9166779b7e8c",
+    "matchups.ndjson": "d42a2ab76a63566078a68fa3303cda6952080c17de25f7af82fe766550411e44",
+    "brackets.ndjson": "f822c77e049ed45e4d48a140e8cecd19cd2ace69ae0a43d5726e0d403b3fc040"
+  }
+}

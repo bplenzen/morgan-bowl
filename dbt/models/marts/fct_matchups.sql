@@ -39,12 +39,13 @@ ranked as (
 ),
 
 -- Each team's regular-season scoring average, to judge whether an opponent played above
--- or below their usual level against you.
+-- or below their usual level against you. Points are DECIMAL, so sums are exact and the
+-- results don't depend on the order DuckDB's threads add them up in.
 season_avg as (
     select
         league_id,
         roster_id,
-        avg(points) as avg_points
+        cast(avg(points) as decimal(12, 4)) as avg_points
     from matchups
     where is_final and not is_playoffs
     group by all
@@ -81,7 +82,7 @@ select
     r.points > r.league_median_points as above_median,
     round(r.league_median_points, 2) as league_median_points,
     round(r.league_avg_points, 2) as league_avg_points,
-    round(r.opponent_points - opp_avg.avg_points, 2) as opponent_vs_their_avg
+    cast(round(r.opponent_points - opp_avg.avg_points, 2) as decimal(10, 2)) as opponent_vs_their_avg
 from ranked as r
 inner join managers as mgr
     on r.league_id = mgr.league_id and r.roster_id = mgr.roster_id
